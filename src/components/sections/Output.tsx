@@ -3,33 +3,34 @@ import { motion } from "framer-motion";
 import clsx from "clsx";
 import { SectionHeader } from "../primitives/SectionHeader";
 
-// A card becomes a link only when it has an `href`. Scaffold routes already
-// exist for all three projects:
-//   Fusion modeling        → /work/fusion         (scaffold, not populated)
-//   Race strategy & FastF1 → /work/race-strategy  (scaffold, not populated)
+// A card becomes a link only when it has an `href`. Finished projects come
+// first; a card marked `wip` lights up on hover like the others but says it is
+// in progress instead of linking anywhere.
+//   Race strategy & FastF1 → /work/race-strategy  (live)
 //   Forecasting systems    → /work/nixtla         (live)
-// The first two are intentionally left non-clickable so unfinished pages aren't
-// shown to visitors. To activate one, add its `href` below once its page is real
-// (build guide: src/components/work/CaseStudyScaffold.tsx).
+//   Fusion modeling        → /work/fusion         (scaffold, not linked yet)
+// To activate fusion, replace `wip: true` with `href: "/work/fusion"` once its
+// page is real (build guide: src/components/work/CaseStudyScaffold.tsx).
 const domains: {
   title: string;
   description: string;
   href?: string;
+  wip?: boolean;
 }[] = [
   {
-    title: "Fusion modeling",
-    description: "Data-driven plasma insights and uncertainty-aware modeling for complex, noisy systems.",
-    // href: "/work/fusion",  // ← uncomment when the page is populated
-  },
-  {
     title: "Race strategy & FastF1",
-    description: "Real-time, time-series tactics grounded in interpretable signals and pace modelling.",
-    // href: "/work/race-strategy",  // ← uncomment when the page is populated
+    description: "A race simulator that prices every pit stop in seconds. Six models tested on the decision, not just the forecast.",
+    href: "/work/race-strategy",
   },
   {
     title: "Forecasting systems",
     description: "A no-code front-end to Nixtla's forecasting stack. Benchmark statistical, ML, and neural models in one UI.",
     href: "/work/nixtla",
+  },
+  {
+    title: "Fusion modeling",
+    description: "Data-driven plasma insights and uncertainty-aware modeling for complex, noisy systems.",
+    wip: true,
   },
 ];
 
@@ -38,7 +39,7 @@ const cardVariants = {
   show: (i: number) => ({
     opacity: 1,
     y: 0,
-    transition: { delay: 0.08 * i, duration: 0.5, ease: [0.16, 1, 0.3, 1] },
+    transition: { delay: 0.08 * i, duration: 0.5, ease: [0.16, 1, 0.3, 1] as const },
   }),
 };
 
@@ -60,9 +61,8 @@ export function OutputSection() {
                 {...(domain.href ? { href: domain.href } : {})}
                 className={clsx(
                   "group p-6 md:p-7 flex flex-col gap-3 transition-colors duration-200",
-                  domain.href
-                    ? "hover:bg-[rgba(255,255,255,0.02)] cursor-pointer"
-                    : "cursor-default",
+                  (domain.href || domain.wip) && "hover:bg-[rgba(255,255,255,0.02)]",
+                  domain.href ? "cursor-pointer" : "cursor-default",
                 )}
                 variants={cardVariants}
                 initial="hidden"
@@ -84,9 +84,9 @@ export function OutputSection() {
                 </div>
                 <h3 className="text-xl font-semibold text-[var(--color-text)] leading-tight">{domain.title}</h3>
                 <p className="text-[var(--color-muted)] leading-relaxed text-base">{domain.description}</p>
-                {domain.href ? (
+                {domain.href || domain.wip ? (
                   <span className="mt-1 text-[0.6875rem] uppercase tracking-[0.2em] text-[var(--accent-tertiary)] opacity-0 -translate-y-1 transition-all duration-300 group-hover:opacity-100 group-hover:translate-y-0" style={{ fontFamily: "var(--font-mono)" }}>
-                    View project
+                    {domain.href ? "View project" : "Work in progress"}
                   </span>
                 ) : null}
               </Card>

@@ -266,6 +266,50 @@
     opacity: 0.12;
   }
 
+  /* Hairline scrubber for the race replay. The played portion reads in ink and
+     the rest as a hairline; --p (set inline) is the played share for WebKit,
+     which has no progress pseudo-element. */
+  .scrub {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 1.25rem;
+    background: transparent;
+    cursor: pointer;
+  }
+  .scrub::-webkit-slider-runnable-track {
+    height: 2px;
+    background: linear-gradient(to right, var(--color-text) var(--p, 0%), rgba(216, 207, 196, 0.2) var(--p, 0%));
+  }
+  .scrub::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 0.75rem;
+    height: 0.75rem;
+    margin-top: calc(1px - 0.375rem);
+    border-radius: 9999px;
+    background: var(--color-text);
+    box-shadow: 0 0 0 2px var(--color-bg);
+  }
+  .scrub::-moz-range-track {
+    height: 2px;
+    background: rgba(216, 207, 196, 0.2);
+  }
+  .scrub::-moz-range-progress {
+    height: 2px;
+    background: var(--color-text);
+  }
+  .scrub::-moz-range-thumb {
+    width: 0.75rem;
+    height: 0.75rem;
+    border: 0;
+    border-radius: 9999px;
+    background: var(--color-text);
+    box-shadow: 0 0 0 2px var(--color-bg);
+  }
+  .scrub:focus-visible {
+    outline: 1px solid var(--accent-tertiary);
+    outline-offset: 4px;
+  }
+
   .dissolve-defs {
     position: absolute;
     width: 0;

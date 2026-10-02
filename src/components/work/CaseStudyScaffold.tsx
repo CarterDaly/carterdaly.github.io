@@ -38,15 +38,15 @@
  *        credit lines, CTA) → hiring-manager depth below. Reuse the LIVE_APP_URL
  *        / SOURCE_URL constant pattern for the CTA (empty LIVE_APP_URL → a
  *        secondary CTA, populated → a launch button — see NixtlaCaseStudy).
- *      • SHARE the primitives: Marker / Reveal / TextLink live inline in
- *        NixtlaCaseStudy today. When you build the second page, lift those three
- *        (+ the EASE constant) into a small shared module and import them from
- *        both pages, so they can never drift. (They're intentionally duplicated
- *        in THIS scaffold's masthead to avoid touching the working NixTLA page.)
+ *      • SHARE the primitives: Marker / Reveal / TextLink / Rule / EASE live in
+ *        ./caseStudyPrimitives.tsx and both live pages import them from there,
+ *        so they can never drift. (This scaffold keeps its own inline copy of
+ *        the masthead on purpose; replace it, don't extend it.)
  *      • DO NOT COPY the section list. NixTLA's (problem → model families →
- *        workflow → the app → architecture) fits a forecasting TOOL. Each
- *        project needs its own sections that fit ITS story — see the per-project
- *        notes in the matching src/pages/work/*.astro route file.
+ *        workflow → architecture → the app) fits a forecasting TOOL; race
+ *        strategy (replay → scorecard → metric → pipeline → audits) fits an
+ *        EVALUATION with a live artifact. Each project needs sections that fit
+ *        ITS story — see the per-project notes in its src/pages/work/*.astro.
  *      • Copy rules everywhere: NO em dashes; Swiss restraint (tight labels, no
  *        on-the-nose hiring language); every section must justify its place;
  *        screenshot + self-critique each pass. Bar = isabelmoranta.com et al.
