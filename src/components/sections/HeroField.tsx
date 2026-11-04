@@ -1,65 +1,30 @@
 /**
- * Concept A — Field
- * After Karl Gerstner's "Designing Programmes": the composition is an
- * algorithm. ~1,900 points open as gaussian noise and glide into a strict
- * halftone lattice — order emerging from noise, which is the whole story of
- * modeling, told abstractly. Settled, each cell's size samples a smooth
- * scalar field that keeps evolving glacially; only the field's rare peaks
- * earn color. Ambient only — the site's own cursor layer stays in charge.
+ * Hero — East River Bridge Sunrise
+ * A suspension bridge at sunrise set in dense ASCII behind the masthead,
+ * opening from the horizon as the sun clears the skyline. The renderer lives
+ * in ./eastRiverBridge; this file owns the type and hands the renderer the
+ * copy's line boxes so the art thins behind them at every viewport.
+ * Ambient only — the site's own cursor layer stays in charge.
+ *
+ * The copy works as three parts: the headline (role and value), one line of
+ * scope, and a single next action, a preview of the latest project.
  */
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
+import { mountEastRiverBridge, type Glyph } from "./eastRiverBridge";
+import { latestProject } from "../../data/latestProject";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
+// Emissive light: the sun, lamps and river glitter bloom (./bridgeLight).
+// false restores the flat ASCII version exactly.
+const LIGHT = true;
 // Darkest step of the page's brightness ramp: hero #0b0b0b → output #0f0f0f
 // → about #121212, all sharing the grain-panel surface. The canvas stays
 // transparent so the grain reads through.
 const BG = "#0b0b0b";
-
-// ── Tuning knobs ────────────────────────────────────────────────────────
-// Lattice
-const CELL = 25; // pitch in px — smaller = denser field
-const SCATTER = 0.28; // opening gaussian scatter spread, fraction of viewport
-const SEED = 1959; // PRNG seed — a different seed is a different opening
-// Settle choreography
-const SETTLE_DELAY = 0.35; // s before the first cell starts gliding home
-const SETTLE_SWEEP = 1.1; // s the left→right stagger spans
-const SETTLE_JITTER = 0.5; // s of per-cell random delay on top of the sweep
-const SETTLE_TIME = 1.6; // s each cell takes to settle (expo ease)
-// The living field
-const FIELD_ZOOM = 3.2; // spatial frequency — higher = smaller, busier hills
-const FIELD_SPEED = 1.4; // evolution rate — higher = faster drift
-// Cells
-const SIZE_BASE = 1.0; // px at field minimum
-const SIZE_GAIN = 6; // extra px at field maximum (quadratic response)
-const ALPHA_BASE = 0.2; // neutral cell opacity floor
-const ALPHA_GAIN = 0.5; // extra neutral opacity at field maximum
-// Accent thresholds on the field value — higher = rarer islands
-const T_OXBLOOD = 0.9;
-const T_GREEN = 0.84;
-
-// Deterministic PRNG — the same programme runs on every visit
-function mulberry32(seed: number) {
-  return () => {
-    seed |= 0;
-    seed = (seed + 0x6d2b79f5) | 0;
-    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-// Smooth scalar field in [0,1] — three drifting plane waves, no noise
-// texture. Low frequencies so the hills are broad and accents form islands.
-function field(nx: number, ny: number, t: number) {
-  const v =
-    Math.sin(nx * 2.6 + t * 0.11) * Math.cos(ny * 2.1 - t * 0.07) +
-    Math.sin((nx + ny) * 1.5 - t * 0.05) +
-    Math.cos(nx * 1.1 - ny * 1.9 + t * 0.09);
-  return v / 3 * 0.5 + 0.5;
-}
-
-const easeOutExpo = (x: number) => (x >= 1 ? 1 : 1 - Math.pow(2, -10 * x));
+// The next action arrives at the visitor's second second on the site, once
+// the masthead has landed and been read
+const NEXT_AT = 2; // s after navigation start
 
 function MaskLine({
   children,
@@ -84,113 +49,92 @@ function MaskLine({
   );
 }
 
+function LatestProject({ rm }: { rm: boolean }) {
+  // Timed from navigation start, not from hydration, so it lands at 2 s
+  // however long the page took to wake up
+  const [delay] = useState(() => Math.max(0, NEXT_AT - performance.now() / 1000));
+  const { title, summary, href, image } = latestProject;
+  return (
+    <motion.a
+      href={href}
+      className="next-card group"
+      initial={rm ? { opacity: 0 } : { opacity: 0, y: 14 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: rm ? 0.3 : 0.9, delay, ease: EASE }}
+    >
+      <span className="next-card__thumb">
+        {image ? <img src={image} alt="" /> : <span className="next-card__blank" />}
+      </span>
+      <span className="next-card__body">
+        <span className="next-card__kicker">Latest project</span>
+        <span className="next-card__title">{title}</span>
+        <span className="next-card__summary">{summary}</span>
+      </span>
+      <span className="next-card__arrow" aria-hidden="true">↗</span>
+    </motion.a>
+  );
+}
+
 export function HeroField() {
   const rm = !!useReducedMotion();
   const sectionRef = useRef<HTMLElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const glowRef = useRef<HTMLCanvasElement>(null);
+  const h1Ref = useRef<HTMLHeadingElement>(null);
+  const copyRef = useRef<HTMLParagraphElement>(null);
 
   useEffect(() => {
     const section = sectionRef.current;
     const canvas = canvasRef.current;
     if (!section || !canvas) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    let W = 0, H = 0;
-    let raf = 0;
-    let visible = true;
-    let t0 = performance.now();
-
-    type Cell = {
-      tx: number; ty: number; // lattice target (normalized)
-      sx: number; sy: number; // scattered start (normalized)
-      delay: number; // settle stagger
-    };
-    let cells: Cell[] = [];
-
-    const build = () => {
-      W = section.clientWidth;
-      H = section.clientHeight;
-      canvas.width = W * dpr;
-      canvas.height = H * dpr;
-      canvas.style.width = `${W}px`;
-      canvas.style.height = `${H}px`;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-      const rand = mulberry32(SEED);
-      const gauss = () => {
-        const u = Math.max(rand(), 1e-9);
-        return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * rand());
-      };
-      const cols = Math.ceil(W / CELL);
-      const rows = Math.ceil(H / CELL);
-      cells = [];
-      for (let i = 0; i <= cols; i++) {
-        for (let j = 0; j <= rows; j++) {
-          const tx = (i * CELL + CELL / 2) / W;
-          const ty = (j * CELL + CELL / 2) / H;
-          cells.push({
-            tx,
-            ty,
-            sx: 0.5 + gauss() * SCATTER,
-            sy: 0.5 + gauss() * SCATTER,
-            // Settle sweeps left→right with per-cell jitter
-            delay: tx * SETTLE_SWEEP + rand() * SETTLE_JITTER,
-          });
-        }
-      }
-    };
-    build();
-    const ro = new ResizeObserver(build);
-    ro.observe(section);
-
-    const io = new IntersectionObserver(([e]) => {
-      if (e.isIntersecting && !visible) t0 = performance.now();
-      visible = e.isIntersecting;
+    return mountEastRiverBridge(section, canvas, {
+      reducedMotion: rm,
+      glowCanvas: LIGHT ? glowRef.current : null,
+      textGlyphs: () => {
+        const s = section.getBoundingClientRect();
+        const glyphs: Glyph[] = [];
+        const probe = document.createElement("canvas").getContext("2d")!;
+        const range = document.createRange();
+        // Every character, positioned where the browser laid it out, so the
+        // renderer can trace the real letterforms. Lines may still be
+        // mid-entrance, so their translate is taken out to match where they
+        // come to rest.
+        const collect = (el: Element | null) => {
+          if (!el) return;
+          const cs = getComputedStyle(el);
+          const dy = cs.transform && cs.transform !== "none" ? new DOMMatrixReadOnly(cs.transform).m42 : 0;
+          const font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+          probe.font = font;
+          const ascent = probe.measureText("H").fontBoundingBoxAscent;
+          const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+          for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+            const text = node.textContent ?? "";
+            for (let k = 0; k < text.length; k++) {
+              if (/\s/.test(text[k])) continue;
+              range.setStart(node, k);
+              range.setEnd(node, k + 1);
+              const r = range.getClientRects()[0];
+              if (!r) continue;
+              const top = r.top - s.top - dy;
+              glyphs.push({
+                ch: text[k],
+                font,
+                size: parseFloat(cs.fontSize),
+                left: r.left - s.left,
+                right: r.right - s.left,
+                top,
+                bottom: r.bottom - s.top - dy,
+                // The text box's top is the font's ascent line
+                baseline: top + (Number.isFinite(ascent) ? ascent : r.height * 0.8),
+              });
+            }
+          }
+        };
+        h1Ref.current?.querySelectorAll(":scope > span > span").forEach(collect);
+        collect(copyRef.current);
+        return glyphs;
+      },
     });
-    io.observe(section);
-
-    const draw = (t: number, settleT: number) => {
-      // Transparent clear — the section's grain-panel surface shows through
-      ctx.clearRect(0, 0, W, H);
-      for (const c of cells) {
-        const p = rm
-          ? 1
-          : easeOutExpo(Math.max(0, (settleT - c.delay) / SETTLE_TIME));
-        if (p <= 0.001) continue;
-        const x = (c.sx + (c.tx - c.sx) * p) * W;
-        const y = (c.sy + (c.ty - c.sy) * p) * H;
-        const f = field(c.tx * FIELD_ZOOM, c.ty * FIELD_ZOOM, t);
-        // Size and tone sample the field; settled cells render crisply
-        const s = (SIZE_BASE + f * f * SIZE_GAIN) * (0.35 + 0.65 * p);
-        let fill: string;
-        if (f > T_OXBLOOD) fill = `rgba(138,16,30,${0.8 * p})`;
-        else if (f > T_GREEN) fill = `rgba(150,182,164,${0.6 * p})`;
-        else fill = `rgba(216,207,196,${(ALPHA_BASE + f * ALPHA_GAIN) * p})`;
-        ctx.fillStyle = fill;
-        ctx.fillRect(x - s / 2, y - s / 2, s, s);
-      }
-    };
-
-    const frame = (now: number) => {
-      raf = requestAnimationFrame(frame);
-      if (!visible) return;
-      const t = (now - t0) / 1000;
-      draw(t * FIELD_SPEED, Math.max(0, t - SETTLE_DELAY));
-    };
-
-    if (rm) {
-      draw(8, 99);
-    } else {
-      raf = requestAnimationFrame(frame);
-    }
-
-    return () => {
-      cancelAnimationFrame(raf);
-      ro.disconnect();
-      io.disconnect();
-    };
   }, [rm]);
 
   return (
@@ -217,44 +161,47 @@ export function HeroField() {
       }
     >
       <canvas ref={canvasRef} className="absolute inset-0" aria-hidden="true" />
+      {LIGHT && (
+        // Screened over the glyphs: black adds nothing, light brightens
+        <canvas ref={glowRef} className="absolute inset-0 mix-blend-screen" aria-hidden="true" />
+      )}
 
-      {/* Scrim so the type column reads over the lattice */}
-      <div
-        className="absolute inset-0 pointer-events-none"
-        style={{
-          background:
-            "linear-gradient(90deg, rgba(11,11,11,0.93) 0%, rgba(11,11,11,0.7) 36%, rgba(11,11,11,0.15) 62%, transparent 78%)",
-        }}
-        aria-hidden="true"
-      />
-
-      <div className="max-grid w-full relative z-10 flex-1 flex flex-col justify-center px-6 sm:px-10 md:px-12 lg:px-16 pt-28 pb-24">
+      <div className="max-grid w-full relative z-10 flex-1 flex flex-col justify-center px-6 sm:px-10 md:px-12 lg:px-16 pt-28 pb-24 [@media(max-height:500px)]:py-5">
         <h1
-          className="max-w-[13ch]"
+          ref={h1Ref}
           style={{
             fontFamily: "var(--font-display)",
-            fontSize: "clamp(2.9rem, 6.4vw, 5.9rem)",
+            // A full sentence now, so a touch smaller than the old slogan.
+            // The floor keeps each line whole on phones (it only gives way
+            // below ~358px wide);
+            // the height term keeps all three parts above the fold on short
+            // landscape screens.
+            fontSize: "clamp(min(2.15rem, 9vw), min(5.4vw, 9.5svh), 5rem)",
             lineHeight: 1.02,
             letterSpacing: "-0.03em",
             color: "var(--color-text)",
             fontWeight: 500,
           }}
         >
-          <MaskLine delay={0.45} rm={rm}>pursuing models</MaskLine>
-          <MaskLine delay={0.58} rm={rm}>that solve</MaskLine>
-          <MaskLine delay={0.71} rm={rm}>impossible problems.</MaskLine>
+          <MaskLine delay={0.45} rm={rm}>ML engineer focused</MaskLine>
+          <MaskLine delay={0.58} rm={rm}>on post-training</MaskLine>
+          <MaskLine delay={0.71} rm={rm}>and shipping.</MaskLine>
         </h1>
 
         <motion.p
-          className="mt-9 text-[0.9375rem] leading-[1.78] max-w-[23.75rem]"
-          style={{ color: "var(--color-muted)" }}
+          ref={copyRef}
+          className="mt-8 [@media(max-height:500px)]:mt-5 text-[1.0625rem] leading-[1.6] font-medium max-w-[42rem] text-balance"
+          // A step lighter than --color-muted: the hero's one line of
+          // support sits over the art, so it needs more lift than body text
+          style={{ color: "#c4c0b6" }}
           initial={rm ? false : { opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.9, delay: 1.05, ease: EASE }}
         >
-          Machine learning and data science for complex systems; pragmatic
-          methods, ambitious abstractions.
+          Fine-tuning, evals, and serving infrastructure, built end to end from the data pipeline up.
         </motion.p>
+
+        <LatestProject rm={rm} />
       </div>
     </section>
   );

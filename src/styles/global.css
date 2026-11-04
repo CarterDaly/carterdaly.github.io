@@ -310,6 +310,100 @@
     outline-offset: 4px;
   }
 
+  /* Hero next action: a compact preview of the latest project. The whole
+     card is the link; hover fills it with the primary accent. */
+  .next-card {
+    margin-top: 2.5rem;
+    display: flex;
+    align-items: stretch;
+    gap: 1rem;
+    width: 100%;
+    max-width: 26rem;
+    padding: 0.625rem 1.125rem 0.625rem 0.625rem;
+    border: 1px solid rgba(216, 207, 196, 0.18);
+    background: rgba(11, 11, 11, 0.82);
+    transition: background-color 300ms ease, border-color 300ms ease;
+  }
+  /* Short landscape phones: keep all three hero parts above the fold */
+  @media (max-height: 500px) {
+    .next-card {
+      margin-top: 1.5rem;
+    }
+  }
+  .next-card:hover {
+    background: var(--accent-primary);
+    border-color: rgba(216, 207, 196, 0.32);
+  }
+  .next-card:focus-visible {
+    outline: 1px solid var(--accent-tertiary);
+    outline-offset: 4px;
+  }
+  .next-card__thumb {
+    position: relative;
+    flex-shrink: 0;
+    width: 5.5rem;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    background: #121212;
+  }
+  .next-card__thumb img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 500ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .next-card:hover .next-card__thumb img {
+    transform: scale(1.04);
+  }
+  /* Until the project has an image: a hairline-hatched frame */
+  .next-card__blank {
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(135deg, rgba(216, 207, 196, 0.14) 0 1px, transparent 1px 7px);
+  }
+  .next-card__body {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.25rem;
+  }
+  .next-card__kicker {
+    font-family: var(--font-mono);
+    font-size: 0.625rem;
+    text-transform: uppercase;
+    letter-spacing: 0.24em;
+    color: var(--accent-tertiary);
+    opacity: 0.8;
+  }
+  .next-card__title {
+    font-family: var(--font-display);
+    font-weight: 500;
+    font-size: 1rem;
+    line-height: 1.2;
+    color: var(--color-text);
+  }
+  .next-card__summary {
+    font-size: 0.8125rem;
+    line-height: 1.45;
+    color: var(--color-muted);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .next-card__arrow {
+    align-self: center;
+    color: var(--accent-tertiary);
+    transition: transform 300ms ease;
+  }
+  .next-card:hover .next-card__arrow {
+    transform: translate(2px, -2px);
+  }
+
   .dissolve-defs {
     position: absolute;
     width: 0;
