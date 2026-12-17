@@ -395,6 +395,13 @@
     -webkit-box-orient: vertical;
     overflow: hidden;
   }
+  /* The narrowest phones leave the text column ~20 characters wide: one more
+     line keeps a full sentence whole there. */
+  @media (max-width: 22.5em) {
+    .next-card__summary {
+      -webkit-line-clamp: 3;
+    }
+  }
   .next-card__arrow {
     align-self: center;
     color: var(--accent-tertiary);
