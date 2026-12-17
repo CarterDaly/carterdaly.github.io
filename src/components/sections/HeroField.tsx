@@ -6,8 +6,9 @@
  * copy's line boxes so the art thins behind them at every viewport.
  * Ambient only — the site's own cursor layer stays in charge.
  *
- * The copy works as three parts: the headline (role and value), one line of
- * scope, and a single next action, a preview of the latest project.
+ * The copy works as three parts: the headline (role and value), one plain
+ * first-person line (who, where, what he's looking for), and a single next
+ * action, a preview of the latest project.
  */
 import React, { useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
@@ -183,9 +184,9 @@ export function HeroField() {
             fontWeight: 500,
           }}
         >
-          <MaskLine delay={0.45} rm={rm}>ML engineer focused</MaskLine>
-          <MaskLine delay={0.58} rm={rm}>on post-training</MaskLine>
-          <MaskLine delay={0.71} rm={rm}>and shipping.</MaskLine>
+          <MaskLine delay={0.45} rm={rm}>Data scientist</MaskLine>
+          <MaskLine delay={0.58} rm={rm}>building actionable</MaskLine>
+          <MaskLine delay={0.71} rm={rm}>forecasts.</MaskLine>
         </h1>
 
         <motion.p
@@ -198,7 +199,7 @@ export function HeroField() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.9, delay: 1.05, ease: EASE }}
         >
-          Fine-tuning, evals, and serving infrastructure, built end to end from the data pipeline up.
+          Hi, I’m Carter. I’m based in the Salt Lake City area and looking for a full-time data science role.
         </motion.p>
 
         <LatestProject rm={rm} />

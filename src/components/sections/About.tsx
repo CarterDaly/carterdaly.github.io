@@ -9,6 +9,22 @@ export function AboutSection() {
           <div className="flex flex-col gap-4">
             <span className="eyebrow">About</span>
             <div className="w-12 h-px bg-[var(--accent-primary)] opacity-80" />
+            {/* Toned at build time (grayscale, highlights capped near the
+                text colour, warm tint) so it sits in the palette rather
+                than on top of it. Capped on phones so it doesn't take the
+                whole screen before the copy. */}
+            <motion.img
+              src="/about/carter.webp"
+              alt="Carter Daly"
+              width={720}
+              height={900}
+              loading="lazy"
+              decoding="async"
+              className="mt-2 w-full max-w-[11rem] md:max-w-none aspect-[4/5] object-cover border border-[rgba(216,207,196,0.12)]"
+              initial={{ opacity: 0 }}
+              whileInView={{ opacity: 1, transition: { duration: 0.6, ease: [0.16, 1, 0.3, 1] } }}
+              viewport={{ once: true, margin: "-80px" }}
+            />
           </div>
           <motion.div
             className="relative pl-6 border-l border-[rgba(216,207,196,0.12)] space-y-5"
